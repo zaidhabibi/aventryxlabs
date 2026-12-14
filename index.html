@@ -49,14 +49,8 @@ nav .btn{margin-left:8px;color:#0f1626;padding:0 18px}
 .art{position:relative;aspect-ratio:1/1;max-width:600px;width:100%;justify-self:center}
 .art svg.big{width:100%;height:100%;display:block}
 .art svg.big{overflow:visible}
-.orb,.ctr{transform-box:view-box}
-.orb{transform-origin:300px 330px;animation:spin var(--t) linear infinite;animation-delay:var(--d)}
-.ctr{animation:spin var(--t) linear infinite reverse;animation-delay:var(--d)}
-.o1{--t:38s;--d:-28s}.o2{--t:60s;--d:-12s}.o3{--t:90s;--d:-62s}
-.olab{fill:#dfe1f7;font:600 17px Inter,system-ui,sans-serif}
-.o3 .olab{fill:#a7aec4}
-@keyframes spin{to{transform:rotate(360deg)}}
-.win{position:absolute;right:-2%;bottom:6%;width:min(62%,330px);background:#f6f7fb;color:#1a2238;border-radius:14px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);overflow:hidden;font-size:13px}
+.over{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
+.win{position:absolute;z-index:1;right:-2%;bottom:6%;width:min(62%,330px);background:#f6f7fb;color:#1a2238;border-radius:14px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);overflow:hidden;font-size:13px}
 .win .bar{display:flex;gap:6px;align-items:center;padding:9px 12px;background:#e6e8f1}
 .win .bar i{width:9px;height:9px;border-radius:50%;background:#c9cddd}
 .win .bar b{margin-left:8px;font-weight:600}
@@ -148,7 +142,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .sheet{position:fixed;inset:72px 0 auto 0;background:var(--bg2);border-bottom:1px solid var(--line);padding:12px 16px;display:none;flex-direction:column;z-index:9}
 .sheet.open{display:flex}
 .sheet a{padding:14px 8px;text-decoration:none;border-bottom:1px solid var(--line)}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.orb,.ctr{animation-play-state:paused}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -190,17 +184,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
             <linearGradient id="leg" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dbf6"/></linearGradient>
                       </defs>
                     <circle cx="300" cy="320" r="290" fill="url(#glow)"/>
-          <circle cx="300" cy="330" r="275" fill="none" stroke="#9a9cf2" stroke-opacity=".18" stroke-dasharray="2 10"/>
-          <circle cx="300" cy="330" r="225" fill="none" stroke="#9a9cf2" stroke-opacity=".28" stroke-dasharray="4 8"/>
-          <circle cx="300" cy="330" r="170" fill="none" stroke="#f4b23c" stroke-opacity=".3"/>
+          <g id="oback" transform="rotate(-16 300 330)"></g>
           <ellipse cx="300" cy="520" rx="170" ry="18" fill="#060a14" opacity=".55"/>
           <path d="M150 505 283 115a18 18 0 0 1 34 0l133 390" fill="none" stroke="url(#leg)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M300 128 438 505" stroke="#b9bbe8" stroke-width="20" stroke-linecap="round" opacity=".55"/>
           <circle cx="300" cy="385" r="46" fill="#f4b23c"/>
           <circle cx="288" cy="372" r="14" fill="#ffd486" opacity=".8"/>
-          <g class="orb o1"><g class="ctr" style="transform-origin:470px 330px"><circle cx="470" cy="330" r="17" fill="#f4b23c" opacity=".18"/><circle cx="470" cy="330" r="9" fill="#f4b23c"/></g></g>
-          <g class="orb o2"><g class="ctr" style="transform-origin:525px 330px"><circle cx="525" cy="330" r="15" fill="#9a9cf2" opacity=".18"/><circle cx="525" cy="330" r="7" fill="#9a9cf2"/></g></g>
-          <g class="orb o3"><g class="ctr" style="transform-origin:575px 330px"><circle cx="575" cy="330" r="14" fill="#5b6890" opacity=".18"/><circle cx="575" cy="330" r="6" fill="#5b6890"/></g></g>
         </svg>
         <div class="win">
           <div class="bar"><i></i><i></i><i></i><b>From the lab</b></div>
@@ -210,6 +199,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
             <div class="lr"><span class="dot" style="background:#3a4566"></span><b>Future ideas</b><em>Exploring</em></div>
           </div>
         </div>
+        <svg class="over" viewBox="0 0 600 600"><g id="ofront" transform="rotate(-16 300 330)"></g></svg>
       </div>
     </div>
   </section>
@@ -342,6 +332,38 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   menu.addEventListener('click', () => { const o = sheet.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });
   window.addEventListener('hashchange', route);
   route();
+  // Orbiting dots: tilted ellipses; each dot passes behind the A on the far half of its orbit.
+  {
+    const NS = 'http://www.w3.org/2000/svg', back = document.getElementById('oback'), front = document.getElementById('ofront');
+    const mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const orbs = [
+      {r:170, ry:.36, c:'#f4b23c', s:9, t:38, a:.6, ring:'stroke="#f4b23c" stroke-opacity=".32"'},
+      {r:228, ry:.36, c:'#9a9cf2', s:7, t:60, a:2.6, ring:'stroke="#9a9cf2" stroke-opacity=".28" stroke-dasharray="4 8"'},
+      {r:280, ry:.36, c:'#6a77a0', s:6, t:90, a:4.4, ring:'stroke="#9a9cf2" stroke-opacity=".18" stroke-dasharray="2 10"'}
+    ];
+    for (const o of orbs) {
+      const ring = mk('ellipse', {cx:300, cy:330, rx:o.r, ry:o.r*o.ry, fill:'none'});
+      o.ring.split(' ').forEach(kv => { const [k, v] = kv.split('='); ring.setAttribute(k, v.replace(/"/g, '')); });
+      back.appendChild(ring);
+      o.g = mk('g', {});
+      o.halo = mk('circle', {r:o.s+8, fill:o.c, opacity:.18});
+      o.dot = mk('circle', {r:o.s, fill:o.c});
+      o.g.append(o.halo, o.dot);
+    }
+    const draw = (ms) => {
+      for (const o of orbs) {
+        const ang = o.a + (ms / 1000) * (2 * Math.PI / o.t);
+        const x = 300 + o.r * Math.cos(ang), y = 330 + o.r * o.ry * Math.sin(ang);
+        const near = Math.sin(ang) > 0, k = .8 + .25 * Math.sin(ang);
+        o.g.setAttribute('transform', `translate(${x} ${y}) scale(${k})`);
+        o.g.setAttribute('opacity', near ? 1 : .75);
+        const host = near ? front : back;
+        if (o.g.parentNode !== host) host.appendChild(o.g);
+      }
+    };
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) draw(0); else { const loop = (ms) => { draw(ms); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+  }
 }
 </script>
 </body>
