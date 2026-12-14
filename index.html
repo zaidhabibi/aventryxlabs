@@ -184,12 +184,13 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
             <linearGradient id="leg" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dbf6"/></linearGradient>
                       </defs>
                     <circle cx="300" cy="320" r="290" fill="url(#glow)"/>
-          <g id="oback" transform="rotate(-16 300 330)"></g>
+          <g id="oback"></g>
           <ellipse cx="300" cy="520" rx="170" ry="18" fill="#060a14" opacity=".55"/>
           <path d="M150 505 283 115a18 18 0 0 1 34 0l133 390" fill="none" stroke="url(#leg)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M300 128 438 505" stroke="#b9bbe8" stroke-width="20" stroke-linecap="round" opacity=".55"/>
           <circle cx="300" cy="385" r="46" fill="#f4b23c"/>
           <circle cx="288" cy="372" r="14" fill="#ffd486" opacity=".8"/>
+          <g id="omid"></g>
         </svg>
         <div class="win">
           <div class="bar"><i></i><i></i><i></i><b>From the lab</b></div>
@@ -199,7 +200,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
             <div class="lr"><span class="dot" style="background:#3a4566"></span><b>Future ideas</b><em>Exploring</em></div>
           </div>
         </div>
-        <svg class="over" viewBox="0 0 600 600"><g id="ofront" transform="rotate(-16 300 330)"></g></svg>
+        <svg class="over" viewBox="0 0 600 600"><g id="ofront"></g></svg>
       </div>
     </div>
   </section>
@@ -332,32 +333,32 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   menu.addEventListener('click', () => { const o = sheet.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });
   window.addEventListener('hashchange', route);
   route();
-  // Orbiting dots: tilted ellipses; each dot passes behind the A on the far half of its orbit.
+  // Orbiting dots: each orbit has its own tilt and depth. On the far half a dot goes behind the A;
+  // on the near half it comes forward to its own layer: in front of the A only, or in front of the card too.
   {
-    const NS = 'http://www.w3.org/2000/svg', back = document.getElementById('oback'), front = document.getElementById('ofront');
+    const NS = 'http://www.w3.org/2000/svg';
+    const L = {back: document.getElementById('oback'), mid: document.getElementById('omid'), front: document.getElementById('ofront')};
     const mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
     const orbs = [
-      {r:170, ry:.36, c:'#f4b23c', s:9, t:38, a:.6, ring:'stroke="#f4b23c" stroke-opacity=".32"'},
-      {r:228, ry:.36, c:'#9a9cf2', s:7, t:60, a:2.6, ring:'stroke="#9a9cf2" stroke-opacity=".28" stroke-dasharray="4 8"'},
-      {r:280, ry:.36, c:'#6a77a0', s:6, t:90, a:4.4, ring:'stroke="#9a9cf2" stroke-opacity=".18" stroke-dasharray="2 10"'}
+      {r:170, ry:.42, tilt:-22, c:'#f4b23c', s:9, t:38, a:.6, near:'mid', ring:{stroke:'#f4b23c','stroke-opacity':.32}},
+      {r:232, ry:.30, tilt:14, c:'#9a9cf2', s:7, t:60, a:2.6, near:'front', ring:{stroke:'#9a9cf2','stroke-opacity':.28,'stroke-dasharray':'4 8'}},
+      {r:282, ry:.22, tilt:-38, c:'#7b87b3', s:6, t:90, a:4.4, near:'mid', ring:{stroke:'#9a9cf2','stroke-opacity':.18,'stroke-dasharray':'2 10'}}
     ];
     for (const o of orbs) {
-      const ring = mk('ellipse', {cx:300, cy:330, rx:o.r, ry:o.r*o.ry, fill:'none'});
-      o.ring.split(' ').forEach(kv => { const [k, v] = kv.split('='); ring.setAttribute(k, v.replace(/"/g, '')); });
-      back.appendChild(ring);
+      L.back.appendChild(mk('ellipse', Object.assign({cx:300, cy:330, rx:o.r, ry:o.r*o.ry, fill:'none', transform:`rotate(${o.tilt} 300 330)`}, o.ring)));
       o.g = mk('g', {});
-      o.halo = mk('circle', {r:o.s+8, fill:o.c, opacity:.18});
-      o.dot = mk('circle', {r:o.s, fill:o.c});
-      o.g.append(o.halo, o.dot);
+      o.g.append(mk('circle', {r:o.s+8, fill:o.c, opacity:.18}), mk('circle', {r:o.s, fill:o.c}));
+      o.cos = Math.cos(o.tilt * Math.PI / 180); o.sin = Math.sin(o.tilt * Math.PI / 180);
     }
     const draw = (ms) => {
       for (const o of orbs) {
         const ang = o.a + (ms / 1000) * (2 * Math.PI / o.t);
-        const x = 300 + o.r * Math.cos(ang), y = 330 + o.r * o.ry * Math.sin(ang);
-        const near = Math.sin(ang) > 0, k = .8 + .25 * Math.sin(ang);
+        const ex = o.r * Math.cos(ang), ey = o.r * o.ry * Math.sin(ang);
+        const x = 300 + ex * o.cos - ey * o.sin, y = 330 + ex * o.sin + ey * o.cos;
+        const depth = Math.sin(ang), k = .8 + .25 * depth;
         o.g.setAttribute('transform', `translate(${x} ${y}) scale(${k})`);
-        o.g.setAttribute('opacity', near ? 1 : .75);
-        const host = near ? front : back;
+        o.g.setAttribute('opacity', depth > 0 ? 1 : .7);
+        const host = depth > 0 ? L[o.near] : L.back;
         if (o.g.parentNode !== host) host.appendChild(o.g);
       }
     };
